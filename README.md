@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NexBill — Multi-Sector Billing SaaS
 
-## Getting Started
+Production-ready, multi-tenant, multi-sector billing, inventory, branch management, and subscription metering SaaS built with **Next.js 16 App Router**, **TypeScript**, **Tailwind CSS**, **PostgreSQL**, and **Prisma ORM**.
 
-First, run the development server:
+## Architecture Hierarchy
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+`Super Admin` → `Client / Business Owner` (`Tenant`) → `Shops` → `Branches` → `Employees`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **7 Configurable Business Sectors**: `RETAIL`, `PHARMACY`, `RESTAURANT`, `ELECTRONICS`, `WHOLESALE`, `SERVICES`, `TEXTILE`.
+- **Server-Enforced Isolation & Quotas**: Every API route enforces authenticated session revocation, role & granular permissions, branch-level employee isolation, `EXPIRED` read-only enforcement, and subscription quota/overage checks.
+- **Security**: `bcryptjs` password hashing, `jose` HS256 JWT + DB `Session` table (`tokenHash`), login rate limiting, RFC 6238 TOTP MFA for Super Admin, first-login forced password reset, and immutable `AuditLog` entries.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` to `.env` and fill in `DATABASE_URL` and `AUTH_SECRET` (do not commit `.env`).
+2. Ensure PostgreSQL (`billing-postgres` on port `5435`) is running:
+   ```bash
+   docker compose up -d
+   ```
+3. Install dependencies, run migrations, and seed sample data:
+   ```bash
+   npm install
+   npx prisma migrate dev
+   npm run db:seed
+   ```
+4. Start development or production server on port `3200`:
+   ```bash
+   npm run dev
+   # or
+   npm run build && npm run start
+   ```
 
-## Learn More
+## Seeded Test Accounts
 
-To learn more about Next.js, take a look at the following resources:
+| Role | Email | Password | Scope |
+| --- | --- | --- | --- |
+| Super Admin | `superadmin@nexbill.io` | `Admin@12345` | Full platform console |
+| Client Owner (Retail + Wholesale) | `owner@metromart.io` | `Owner@12345` | MetroMart Retail Group |
+| Branch Cashier | `cashier@metromart.io` | `Staff@12345` | `BLR-KRM` branch only |
+| Client Owner (Pharmacy) | `owner@medcare.io` | `Owner@12345` | MedCare Pharmacy Chain |
+| Client Owner (Restaurant) | `owner@spicegarden.io` | `Owner@12345` | SpiceGarden Kitchens |
+| Client Owner (Electronics) | `owner@volttech.io` | `Owner@12345` | VoltTech Electronics |
+| Client Owner (Textile) | `owner@kanchisilks.io` | `Owner@12345` | Kanchipuram Silks & Apparel |
+| Client Owner (Services Trial) | `owner@apexconsult.io` | `Owner@12345` | Apex Consulting & Co |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Verification & Documentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- API reference: [API_DOCS.md](./API_DOCS.md)
+- Type check: `npx tsc --noEmit`
+- Lint: `npm run lint`
+- Integration tests: `npm test`
+- E2E HTTP suite: `npx tsx tests/http-e2e.ts`

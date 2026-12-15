@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: billing-postgres
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:5435:5432"
+
+    environment:
+      POSTGRES_USER: billing_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: billing_db
+
+    volumes:
+      - billing_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U billing_admin -d billing_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  billing_postgres_data:
